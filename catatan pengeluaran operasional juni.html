@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aplikasi Catatan Pengeluaran Operasional</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 0;
+        }
+        body {
+            background-color: #f4f6f9;
+            color: #333;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+        h1 {
+            text-align: center;
+            margin-bottom: 25px;
+            color: #2c3e50;
+        }
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 20px;
+        }
+        @media (max-width: 768px) {
+            .grid { grid-template-columns: 1fr; }
+        }
+        .card {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        .card h2 {
+            margin-bottom: 15px;
+            font-size: 1.2rem;
+            color: #34495e;
+            border-bottom: 2px solid #ecf0f1;
+            padding-bottom: 5px;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+        }
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            font-size: 1rem;
+        }
+        .filter-container {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+            align-items: center;
+        }
+        .filter-container select {
+            padding: 8px;
+            border-radius: 4px;
+            border: 1px solid #ccc;
+            font-size: 0.9rem;
+        }
+        button {
+            width: 100%;
+            padding: 10px;
+            background-color: #2ecc71;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            font-size: 1rem;
+            cursor: pointer;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        button:hover {
+            background-color: #27ae60;
+        }
+        button.btn-excel {
+            background-color: #3498db;
+        }
+        button.btn-excel:hover {
+            background-color: #2980b9;
+        }
+        button.btn-reset {
+            background-color: #e74c3c;
+        }
+        button.btn-reset:hover {
+            background-color: #c0392b;
+        }
+        button.btn-delete {
+            background-color: #e74c3c;
+            padding: 5px 10px;
+            font-size: 0.8rem;
+            width: auto;
+            margin-bottom: 0;
+        }
+        button.btn-delete:hover {
+            background-color: #c0392b;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+        th, td {
+            text-align: left;
+            padding: 12px;
+            border-bottom: 1px solid #ddd;
+        }
+        th {
+            background-color: #34495e;
+            color: white;
+        }
+        tr:hover {
+            background-color: #f9f9f9;
+        }
+        .summary-box {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+        .box {
+            padding: 10px;
+            border-radius: 6px;
+            color: white;
+            font-size: 0.9rem;
+        }
+        .box-in { background-color: #2ecc71; }
+        .box-out { background-color: #e74c3c; }
+        .box-balance { background-color: #f39c12; }
+        .box div { font-weight: bold; font-size: 1.1rem; margin-top: 3px; }
+        
+        .summary-list {
+            list-style: none;
+        }
+        .summary-list li {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid #eee;
+        }
+        .summary-list li:last-child {
+            border: none;
+        }
+        .text-income { color: #2ecc71; font-weight: bold; }
+        .text-expense { color: #e74c3c; font-weight: bold; }
+        .action-cell {
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>💼 Catatan Pengeluaran Operasional</h1>
+    
+    <div class="grid">
+        <div>
+            <div class="card">
+                <h2>Input Transaksi</h2>
+                <form id="expense-form">
+                    <div class="form-group">
+                        <label for="date">Tanggal</label>
+                        <input type="date" id="date" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="type">Jenis Transaksi</label>
+                        <select id="type" required>
+                            <option value="Pengeluaran">Pengeluaran</option>
+                            <option value="Pemasukan">Pemasukan (Isi Saldo)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="amount">Jumlah (Rp)</label>
+                        <input type="number" id="amount" placeholder="Contoh: 50000" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="category">Kategori</label>
+                        <select id="category" required>
+                            <option value="">-- Pilih Kategori --</option>
+                            <option value="BBM">BBM</option>
+                            <option value="TOLL">TOLL</option>
+                            <option value="UPD">UPD</option>
+                            <option value="OFFICE">OFFICE</option>
+                            <option value="PRIBADI">PRIBADI</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="description">Keterangan</label>
+                        <input type="text" id="description" placeholder="Contoh: Isi bensin, Dana kas masuk" required>
+                    </div>
+                    <button type="submit">Simpan Transaksi</button>
+                    <button type="button" class="btn-excel" id="btn-download-excel">📊 Download Laporan Excel</button>
+                    <button type="button" class="btn-reset" id="btn-clear-all">Hapus Semua Data</button>
+                </form>
+            </div>
+
+            <div class="card">
+                <h2>Ringkasan Keuangan (<span id="summary-month-label">Bulan Ini</span>)</h2>
+                
+                <div class="summary-box">
+                    <div class="box box-in">Pemasukan<div id="total-income">Rp 0</div></div>
+                    <div class="box box-out">Pengeluaran<div id="total-expense">Rp 0</div></div>
+                    <div class="box box-balance">Sisa Saldo<div id="total-balance">Rp 0</div></div>
+                </div>
+
+                <h3 style="font-size: 1rem; margin: 15px 0 5px 0; color:#555;">Rincian per Pengeluaran:</h3>
+                <ul class="summary-list" id="category-summary"></ul>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>Riwayat Transaksi</h2>
+            
+            <div class="filter-container">
+                <label for="filter-month"><strong>Pilih Bulan:</strong></label>
+                <select id="filter-month">
+                    <option value="01">Januari</option>
+                    <option value="02">Februari</option>
+                    <option value="03">Maret</option>
+                    <option value="04">April</option>
+                    <option value="05">Mei</option>
+                    <option value="06">Juni</option>
+                    <option value="07">Juli</option>
+                    <option value="08">Agustus</option>
+                    <option value="09">September</option>
+                    <option value="10">Oktober</option>
+                    <option value="11">November</option>
+                    <option value="12">Desember</option>
+                </select>
+                <select id="filter-year"></select>
+            </div>
+
+            <div style="overflow-x: auto;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Tanggal</th>
+                            <th>Kategori</th>
+                            <th>Keterangan</th>
+                            <th>Jumlah</th>
+                            <th style="width: 80px; text-align: center;">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="expense-table-body"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // LocalStorage diubah kuncinya agar mendukung data ber-saldo baru
+    let expenses = JSON.parse(localStorage.getItem('operational_with_balance')) || [];
+
+    const expenseForm = document.getElementById('expense-form');
+    const transactionType = document.getElementById('type');
+    const categorySelect = document.getElementById('category');
+    const expenseTableBody = document.getElementById('expense-table-body');
+    const categorySummary = document.getElementById('category-summary');
+    
+    const txtIncome = document.getElementById('total-income');
+    const txtExpense = document.getElementById('total-expense');
+    const txtBalance = document.getElementById('total-balance');
+
+    const btnClearAll = document.getElementById('btn-clear-all');
+    const btnDownloadExcel = document.getElementById('btn-download-excel');
+    
+    const filterMonth = document.getElementById('filter-month');
+    const filterYear = document.getElementById('filter-year');
+    const summaryMonthLabel = document.getElementById('summary-month-label');
+
+    const today = new Date();
+    const yyyy = today.getFullYear();
+    const mm = String(today.getMonth() + 1).padStart(2, '0');
+    const dd = String(today.getDate()).padStart(2, '0');
+    document.getElementById('date').value = `${yyyy}-${mm}-${dd}`;
+
+    const currentYear = today.getFullYear();
+    for (let i = currentYear - 3; i <= currentYear + 3; i++) {
+        const option = document.createElement('option');
+        option.value = i;
+        option.textContent = i;
+        if (i === currentYear) option.selected = true;
+        filterYear.appendChild(option);
+    }
+
+    filterMonth.value = mm;
+
+    // Logika Mengubah Kategori Secara Otomatis Berdasarkan Jenis Transaksi
+    transactionType.addEventListener('change', function() {
+        categorySelect.innerHTML = '<option value="">-- Pilih Kategori --</option>';
+        if (this.value === 'Pemasukan') {
+            categorySelect.innerHTML += `
+                <option value="Transfer">Transfer Masuk</option>
+                <option value="Tunai">Tunai Kas</option>
+                <option value="Lain-lain">Lain-lain</option>
+            `;
+        } else {
+            categorySelect.innerHTML += `
+                <option value="BBM">BBM</option>
+                <option value="TOLL">TOLL</option>
+                <option value="UPD">UPD</option>
+                <option value="OFFICE">OFFICE</option>
+                <option value="PRIBADI">PRIBADI</option>
+            `;
+        }
+    });
+
+    function formatRupiah(angka) {
+        const sign = angka < 0 ? '-' : '';
+        return sign + 'Rp ' + Math.abs(parseInt(angka)).toLocaleString('id-ID');
+    }
+
+    function formatDateIndo(dateStr) {
+        if(!dateStr) return "-";
+        const parts = dateStr.split('-');
+        return `${parts[2]}/${parts[1]}/${parts[0]}`;
+    }
+
+    function updateUI() {
+        expenseTableBody.innerHTML = '';
+        categorySummary.innerHTML = '';
+
+        const selectedMonth = filterMonth.value;
+        const selectedYear = filterYear.value;
+        
+        const monthNames = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+        summaryMonthLabel.textContent = `${monthNames[parseInt(selectedMonth)-1]} ${selectedYear}`;
+
+        const totalsByCategory = { "BBM": 0, "TOLL": 0, "UPD": 0, "OFFICE": 0, "PRIBADI": 0 };
+        let totalIncome = 0;
+        let totalExpense = 0;
+        let hasData = false;
+
+        expenses.sort((a, b) => new Date(b.date) - new Date(a.date));
+
+        expenses.forEach((item, index) => {
+            const itemDate = new Date(item.date);
+            const itemMonth = String(itemDate.getMonth() + 1).padStart(2, '0');
+            const itemYear = String(itemDate.getFullYear());
+
+            if (itemMonth === selectedMonth && itemYear === selectedYear) {
+                hasData = true;
+                
+                // Menentukan class warna dan penanda +/- berdasarkan tipe transaksi
+                const isIncome = item.type === 'Pemasukan';
+                const sign = isIncome ? '+' : '-';
+                const colorClass = isIncome ? 'text-income' : 'text-expense';
+
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${formatDateIndo(item.date)}</td>
+                    <td><strong>${item.category}</strong></td>
+                    <td>${item.description}</td>
+                    <td class="${colorClass}">${sign} ${formatRupiah(item.amount)}</td>
+                    <td class="action-cell">
+                        <button class="btn-delete" onclick="deleteExpense(${index})">Hapus</button>
+                    </td>
+                `;
+                expenseTableBody.appendChild(row);
+
+                if (isIncome) {
+                    totalIncome += item.amount;
+                } else {
+                    totalExpense += item.amount;
+                    if (totalsByCategory.hasOwnProperty(item.category)) {
+                        totalsByCategory[item.category] += item.amount;
+                    }
+                }
+            }
+        });
+
+        if (!hasData) {
+            expenseTableBody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:#999;">Tidak ada data transaksi di bulan ini.</td></tr>`;
+        }
+
+        // Tampilkan data ke Kotak Saldo Ringkasan Keuangan
+        txtIncome.textContent = formatRupiah(totalIncome);
+        txtExpense.textContent = formatRupiah(totalExpense);
+        txtBalance.textContent = formatRupiah(totalIncome - totalExpense);
+
+        // Render Rincian pengeluaran per kategori saja di list bawah kotak saldo
+        for (const cat in totalsByCategory) {
+            const li = document.createElement('li');
+            li.innerHTML = `<span>${cat}</span> <span>${formatRupiah(totalsByCategory[cat])}</span>`;
+            categorySummary.appendChild(li);
+        }
+
+        localStorage.setItem('operational_with_balance', JSON.stringify(expenses));
+    }
+
+    expenseForm.addEventListener('submit', function(e) {
+        e.preventDefault();
+
+        const date = document.getElementById('date').value;
+        const type = transactionType.value;
+        const amount = parseInt(document.getElementById('amount').value);
+        const category = categorySelect.value;
+        const description = document.getElementById('description').value;
+
+        expenses.push({ date, type, amount, category, description });
+        
+        const inputDate = new Date(date);
+        filterMonth.value = String(inputDate.getMonth() + 1).padStart(2, '0');
+        filterYear.value = inputDate.getFullYear();
+
+        document.getElementById('amount').value = '';
+        document.getElementById('description').value = '';
+        categorySelect.value = '';
+        
+        updateUI();
+    });
+
+    function deleteExpense(index) {
+        if(confirm("Hapus catatan transaksi ini?")) {
+            expenses.splice(index, 1);
+            updateUI();
+        }
+    }
+
+    btnClearAll.addEventListener('click', function() {
+        if(expenses.length === 0) {
+            alert("Belum ada data yang tersimpan.");
+            return;
+        }
+        if(confirm("Apakah Anda yakin ingin menghapus SEMUA catatan keuangan operasional?")) {
+            expenses = [];
+            updateUI();
+        }
+    });
+
+    filterMonth.addEventListener('change', updateUI);
+    filterYear.addEventListener('change', updateUI);
+
+    // Fitur Download Excel yang mencakup kolom Jenis Transaksi (Masuk/Keluar)
+    btnDownloadExcel.addEventListener('click', function() {
+        const selectedMonth = filterMonth.value;
+        const selectedYear = filterYear.value;
+        
+        const filteredExpenses = expenses.filter(item => {
+            const itemDate = new Date(item.date);
+            const itemMonth = String(itemDate.getMonth() + 1).padStart(2, '0');
+            const itemYear = String(itemDate.getFullYear());
+            return itemMonth === selectedMonth && itemYear === selectedYear;
+        });
+
+        if (filteredExpenses.length === 0) {
+            alert("Tidak ada data transaksi di bulan ini untuk di-download.");
+            return;
+        }
+
+        let csvContent = "sep=;\nTanggal;Jenis;Kategori;Keterangan;Jumlah (Rp)\n";
+
+        let totalIn = 0;
+        let totalOut = 0;
+
+        filteredExpenses.forEach(item => {
+            const isIncome = item.type === 'Pemasukan';
+            if(isIncome) totalIn += item.amount; else totalOut += item.amount;
+
+            csvContent += `"${formatDateIndo(item.date)}";"${item.type}";"${item.category}";"${item.description}";${isIncome ? '' : '-'}${item.amount}\n`;
+        });
+
+        csvContent += `\n"TOTAL PEMASUKAN";"";"";"";${totalIn}\n`;
+        csvContent += `"TOTAL PENGELUARAN";"";"";"";-${totalOut}\n`;
+        csvContent += `"SISA SALDO";"";"";"";${totalIn - totalOut}\n`;
+
+        const blob = new Blob([new Uint8Array([0xEF, 0xBB, 0xBF]), csvContent], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        
+        link.setAttribute("href", url);
+        link.setAttribute("download", `Laporan_Keuangan_Operasional_${selectedMonth}_${selectedYear}.csv`);
+        link.style.visibility = 'hidden';
+        
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    });
+
+    updateUI();
+</script>
+
+</body>
+</html>
